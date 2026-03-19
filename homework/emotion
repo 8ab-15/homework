@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotion - 心灵互动伙伴</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-pink: #FFF0F3;
+            --bg-blue: #E8F4FC;
+            --accent-warm: #FF9AAC;
+            --accent-cool: #7EC8E3;
+            --text-primary: #4D4D6A;
+            --text-secondary: #8A8AA3;
+            --glass: rgba(255, 255, 255, 0.75);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--bg-pink), var(--bg-blue));
+            color: var(--text-primary);
+            overflow: hidden;
+            transition: background 1s ease;
+        }
+
+        /* 动态背景 */
+        .bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+        .blob {
+            position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.5;
+            transition: all 2s ease;
+        }
+        .blob-1 { width: 400px; height: 400px; background: rgba(255, 154, 172, 0.5); top: -100px; left: -100px; animation: moveBlob 20s infinite alternate; }
+        .blob-2 { width: 350px; height: 350px; background: rgba(126, 200, 227, 0.5); bottom: -50px; right: -50px; animation: moveBlob 25s infinite alternate-reverse; }
+        
+        @keyframes moveBlob {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 30px) scale(1.1); }
+        }
+
+        /* 主布局 */
+        .app-shell {
+            position: relative; z-index: 10;
+            display: flex; flex-direction: column; height: 100vh;
+            max-width: 100%; margin: 0 auto;
+        }
+        
+        @media (min-width: 768px) {
+            .app-shell { max-width: 600px; margin: 0 auto; }
+        }
+
+        /* 顶部区域 */
+        .top-bar {
+            padding: 12px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--glass); backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+        .brand-avatar {
+            width: 44px; height: 44px; border-radius: 14px;
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-cool));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 20px; color: white;
+            position: relative; transition: transform 0.3s;
+        }
+        .brand:hover .brand-avatar { transform: rotate(-10deg) scale(1.1); }
+        .brand-status {
+            position: absolute; bottom: -2px; right: -2px;
+            width: 12px; height: 12px; background: #4ADE80; border: 2px solid white; border-radius: 50%;
+        }
+        .brand h1 { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 18px; color: #3B3B5C; }
+        .brand p { font-size: 11px; color: var(--text-secondary); }
+
+        /* 情绪仪表盘 */
+        .mood-display {
+            padding: 16px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255,255,255,0.4); border-bottom: 1px solid rgba(255,255,255,0.3);
+        }
+        .mood-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 4px; }
+        .mood-value {
+            height: 8px; width: 100%; background: rgba(255,255,255,0.5); border-radius: 4px;
+            overflow: hidden; margin-top: 6px;
+        }
+        .mood-bar {
+            height: 100%; width: 50%; 
+            background: linear-gradient(90deg, var(--accent-warm), var(--accent-cool));
+            border-radius: 4px; transition: width 0.5s ease;
+        }
+        .mood-emoji {
+            font-size: 28px; transition: transform 0.3s; cursor: pointer;
+        }
+        .mood-emoji:hover { transform: scale(1.2) rotate(10deg); }
+
+        /* 聊天区域 */
+        .chat-area {
+            flex: 1; overflow-y: auto; padding: 20px;
+            display: flex; flex-direction: column; gap: 16px;
+            scroll-behavior: smooth;
+        }
+        
+        /* 消息气泡 */
+        .msg {
+            display: flex; gap: 10px; max-width: 85%;
+            animation: msgPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        @keyframes msgPop {
+            0% { opacity: 0; transform: translateY(15px) scale(0.95); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .msg.ai { align-self: flex-start; }
+        .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+        
+        .msg-avatar {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-cool));
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Nunito'; font-weight: 700; font-size: 13px; color: white;
+            flex-shrink: 0; align-self: flex-end;
+        }
+        
+        .msg-bubble {
+            padding: 12px 16px; border-radius: 18px;
+            font-size: 15px; line-height: 1.6;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+            position: relative;
+        }
+        .ai .msg-bubble { background: white; border-bottom-left-radius: 4px; }
+        .user .msg-bubble { background: linear-gradient(135deg, #FFE8EC, #E3F2FD); border-bottom-right-radius: 4px; }
+
+        /* 输入区域 */
+        .input-section {
+            padding: 12px 20px 24px;
+            background: var(--glass); backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255,255,255,0.5);
+        }
+        
+        .action-bar {
+            display: flex; gap: 8px; margin-bottom: 12px;
+        }
+        
+        .act-btn {
+            flex: 1; padding: 10px;
+            background: rgba(255,255,255,0.6); border: 1px solid rgba(255,154,172,0.2);
+            border-radius: 12px; font-size: 12px; color: var(--text-primary);
+            cursor: pointer; transition: all 0.2s;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .act-btn svg { width: 20px; height: 20px; fill: var(--accent-warm); }
+        .act-btn:hover { background: white; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(255,154,172,0.2); }
+        .act-btn.active { background: var(--accent-warm); color: white; }
+        .act-btn.active svg { fill: white; }
+
+        .input-row { display: flex; gap: 10px; align-items: flex-end; }
+        .input-wrap {
+            flex: 1; background: white; border-radius: 20px; padding: 2px;
+            border: 2px solid transparent; transition: border-color 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .input-wrap:focus-within { border-color: var(--accent-warm); }
+        .input-wrap textarea {
+            width: 100%; border: none; outline: none; padding: 10px 14px;
+            font-size: 14px; resize: none; font-family: inherit; max-height: 80px; line-height: 1.5;
+        }
+        
+        .send-btn {
+            width: 44px; height: 44px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-cool));
+            border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; box-shadow: 0 4px 12px rgba(255,154,172,0.3);
+        }
+        .send-btn:hover { transform: scale(1.05); }
+        .send-btn svg { width: 18px; height: 18px; fill: white; margin-left: 1px; }
+
+        /* 互动弹窗通用样式 */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 100;
+            background: rgba(0,0,0,0.3); backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: all 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        
+        .modal-content {
+            width: 90%; max-width: 340px; background: white;
+            border-radius: 24px; padding: 28px 24px; text-align: center;
+            transform: scale(0.9) translateY(20px); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+        
+        .modal-icon {
+            width: 60px; height: 60px; margin: 0 auto 16px;
+            background: linear-gradient(135deg, var(--accent-warm), var(--accent-cool));
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+        }
+        .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: #3B3B5C; }
+        .modal-text { font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 20px; }
+        .modal-close {
+            width: 100%; padding: 12px; background: linear-gradient(135deg, var(--accent-warm), var(--accent-cool));
+            border: none; border-radius: 12px; color: white; font-size: 15px; font-weight: 600; cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .modal-close:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(255,154,172,0.3); }
+
+        /* 呼吸训练界面 */
+        .breath-circle {
+            width: 160px; height: 160px; margin: 20px auto;
+            background: rgba(255, 154, 172, 0.1); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            border: 2px solid rgba(255, 154, 172, 0.3);
+            animation: breathe 8s infinite ease-in-out;
+        }
+        .breath-inner {
+            width: 80px; height: 80px; background: linear-gradient(135deg, var(--accent-warm), var(--accent-cool));
+            border-radius: 50%; transition: all 0.1s;
+        }
+        
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); border-color: rgba(255, 154, 172, 0.3); }
+            50% { transform: scale(1.3); border-color: rgba(126, 200, 227, 0.5); }
+        }
+        
+        .breath-text {
+            margin-top: 10px; font-size: 14px; color: var(--text-secondary);
+            animation: textFade 8s infinite;
+        }
+        @keyframes textFade {
+            0%, 45% { content: "吸气..."; opacity: 1; }
+            50%, 95% { content: "呼气..."; opacity: 1; }
+            46%, 49%, 96%, 99% { opacity: 0; }
+        }
+
+        /* 星空雨互动 */
+        .stars-container {
+            height: 200px; background: #1a1a2e; border-radius: 16px; margin: 16px 0;
+            position: relative; overflow: hidden; cursor: crosshair;
+        }
+        .star {
+            position: absolute; background: white; border-radius: 50%;
+            animation: twinkle 2s infinite alternate;
+        }
+        @keyframes twinkle { from { opacity: 0.3; } to { opacity: 1; } }
+        .star-click {
+            position: absolute; pointer-events: none;
+            animation: starBurst 0.6s ease-out forwards;
+        }
+        @keyframes starBurst {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(2); opacity: 0; }
+        }
+
+        /* 打字指示器 */
+        .typing-dots {
+            display: flex; gap: 4px; padding: 14px 20px;
+        }
+        .typing-dots span {
+            width: 8px; height: 8px; background: var(--accent-warm);
+            border-radius: 50%; animation: bounce 1.2s infinite;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-5px); }
+        }
+
+        /* 快速回复 */
+        .quick-replies { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+        .q-chip {
+            padding: 6px 12px; background: rgba(255,255,255,0.5); border: 1px solid rgba(255,154,172,0.2);
+            border-radius: 14px; font-size: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .q-chip:hover { background: white; transform: translateY(-1px); }
+
+    </style>
+</head>
+<body>
+
+    <!-- 背景 -->
+    <div class="bg-layer">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <!-- 正能量弹窗 -->
+    <div class="modal-overlay" id="energyModal">
+        <div class="modal-content">
+            <div class="modal-icon">✨</div>
+            <h3 class="modal-title">今日正能量</h3>
+            <p class="modal-text" id="energyText">...</p>
+            <button class="modal-close" onclick="closeModal('energyModal')">收到力量</button>
+        </div>
+    </div>
+
+    <!-- 呼吸训练弹窗 -->
+    <div class="modal-overlay" id="breathModal">
+        <div class="modal-content">
+            <h3 class="modal-title">放松呼吸</h3>
+            <div class="breath-circle">
+                <div class="breath-inner"></div>
+            </div>
+            <p class="breath-text">跟随圆圈呼吸...</p>
+            <button class="modal-close" onclick="closeModal('breathModal')">我放松了</button>
+        </div>
+    </div>
+
+    <!-- 星空互动弹窗 -->
+    <div class="modal-overlay" id="starsModal">
+        <div class="modal-content">
+            <h3 class="modal-title">点亮星空</h3>
+            <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">点击灰色区域，释放你的烦恼</p>
+            <div class="stars-container" id="starsBox"></div>
+            <button class="modal-close" onclick="closeModal('starsModal')">心情变好了</button>
+        </div>
+    </div>
+
+    <!-- 主应用 -->
+    <div class="app-shell">
+        <!-- 顶部 -->
+        <div class="top-bar">
+            <div class="brand" onclick="showEnergy()">
+                <div class="brand-avatar">
+                    E
+                    <div class="brand-status"></div>
+                </div>
+                <div>
+                    <h1>Emotion</h1>
+                    <p>心灵伙伴</p>
+                </div>
+            </div>
+            <!-- 情绪状态 -->
+            <div style="text-align:right">
+                <div style="font-size:11px;color:var(--text-secondary)">心情指数</div>
+                <div id="moodEmoji" class="mood-emoji" onclick="changeMoodEmoji()">😊</div>
+            </div>
+        </div>
+
+        <!-- 情绪仪表盘 -->
+        <div class="mood-display">
+            <div style="flex:1">
+                <div class="mood-label">今日情绪能量</div>
+                <div class="mood-value">
+                    <div class="mood-bar" id="moodBar"></div>
+                </div>
+            </div>
+            <div style="margin-left:12px;font-size:20px;font-weight:700;color:var(--accent-warm)" id="moodPercent">50%</div>
+        </div>
+
+        <!-- 聊天区 -->
+        <div class="chat-area" id="chatArea"></div>
+
+        <!-- 底部 -->
+        <div class="input-section">
+            <!-- 快捷回复 -->
+            <div class="quick-replies" id="quickReplies">
+                <div class="q-chip" data-msg="今天心情不好">心情不好</div>
+                <div class="q-chip" data-msg="有点焦虑">感到焦虑</div>
+                <div class="q-chip" data-msg="想找人聊聊">有点孤独</div>
+                <div class="q-chip" data-msg="分享一件开心的事">分享快乐</div>
+            </div>
+
+            <!-- 功能按钮 -->
+            <div class="action-bar">
+                <button class="act-btn" onclick="openModal('energyModal')">
+                    <svg viewBox="0 0 24 24"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+                    <span>正能量</span>
+                </button>
+                <button class="act-btn" onclick="openModal('breathModal')">
+                    <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                    <span>呼吸</span>
+                </button>
+                <button class="act-btn" onclick="openModal('starsModal')">
+                    <svg viewBox="0 0 24 24"><path d="M12 3L14.45 8.55L20 9.27L16 13.14L17.18 18.73L12 16L6.82 18.73L8 13.14L4 9.27L9.55 8.55L12 3Z"/></svg>
+                    <span>星空</span>
+                </button>
+            </div>
+
+            <!-- 输入框 -->
+            <div class="input-row">
+                <div class="input-wrap">
+                    <textarea id="userInput" placeholder="说点什么吧..." rows="1"></textarea>
+                </div>
+                <button class="send-btn" id="sendBtn" aria-label="发送">
+                    <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ 数据与状态 ============
+        const kaomoji = {
+            happy: ['(´▽`ʃ♡ƪ)', '(๑•̀ㅂ•́)و✧', '٩(๑❛ᴗ❛๑)۶', '(◕‿◕✿)'],
+            sad: ['(´;ω;`)', '(｡•́︿•̀｡)', '(´•ω•̥`)', '(◞‸◟)'],
+            comfort: ['( ´･･)ﾉ(._.`)', 'ʕ •ᴥ•ʔ', '(つ´ω`)つ', '( ´∀｀)ノ'],
+            love: ['(´▽`ʃ♡ƪ)', '(๑˃̵ᴗ˂̵)و', '(｡･ω･｡)ﾉ♡']
+        };
+
+        const positiveQuotes = [
+            "你比自己想象的更坚强。",
+            "每一个今天都是新的开始。",
+            "困难只是暂时的，勇气是永恒的。",
+            "你值得被这个世界温柔以待。",
+            "今天的你也很棒！",
+            "最好的总会在不经意时出现。",
+            "你的存在本身就是一种美好。"
+        ];
+
+        const moodEmojis = ['😊', '🙂', '😐', '😔', '😢', '🥺', '😤', '😌', '🥰', '😴'];
+        let currentMood = 50; // 0-100
+        let ctx = { topic: null, turn: 0 };
+
+        // ============ 工具函数 ============
+        const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+        const getKm = type => pick(kaomoji[type] || kaomoji.comfort);
+        const delay = ms => new Promise(r => setTimeout(r, ms));
+        
+        // ============ 情绪系统 ============
+        function updateMood(delta) {
+            currentMood = Math.max(0, Math.min(100, currentMood + delta));
+            document.getElementById('moodBar').style.width = currentMood + '%';
+            document.getElementById('moodPercent').textContent = currentMood + '%';
+            
+            // 根据数值更新表情
+            const emoji = document.getElementById('moodEmoji');
+            if (currentMood >= 80) emoji.textContent = '🥰';
+            else if (currentMood >= 60) emoji.textContent = '😊';
+            else if (currentMood >= 40) emoji.textContent = '🙂';
+            else if (currentMood >= 20) emoji.textContent = '😔';
+            else emoji.textContent = '😢';
+        }
+
+        function changeMoodEmoji() {
+            const emoji = document.getElementById('moodEmoji');
+            emoji.textContent = pick(moodEmojis);
+            emoji.style.transform = 'scale(1.3) rotate(15deg)';
+            setTimeout(() => emoji.style.transform = '', 300);
+        }
+
+        // ============ AI 核心 ============
+        function analyzeAndRespond(text) {
+            const t = text.toLowerCase();
+
+            // 互动彩蛋：触发小游戏
+            if (t.includes('呼吸') || t.includes('放松')) {
+                setTimeout(() => openModal('breathModal'), 500);
+                return `好的，让我们来做一个放松呼吸练习吧 ${getKm('comfort')} 点击底部按钮开始~`;
+            }
+            if (t.includes('星星') || t.includes('星空')) {
+                setTimeout(() => openModal('starsModal'), 500);
+                return `看星星是很治愈的事情呢 ${getKm('love')} 我为你准备了一片星空~`;
+            }
+
+            // 基础对话逻辑
+            if (/(你好|在吗|hi|hello)/.test(t)) {
+                ctx.topic = 'greet';
+                return `嗨！很高兴见到你 ${getKm('happy')} 今天感觉怎么样？`;
+            }
+
+            if (/(不高兴|难过|伤心|心情不好|不开心|郁闷)/.test(t)) {
+                ctx.topic = 'sad'; ctx.turn = 1;
+                updateMood(-10);
+                return `抱抱你 ${getKm('comfort')} 看到你心情不好我也担心。发生什么事了？`;
+            }
+
+            if (/(焦虑|紧张|不安|烦躁|慌)/.test(t)) {
+                ctx.topic = 'anxiety'; ctx.turn = 1;
+                updateMood(-5);
+                return `焦虑确实很难受 ${getKm('sad')} 深呼吸...或许可以试试我们的呼吸放松功能？`;
+            }
+
+            if (/(孤独|寂寞|没人|一个人)/.test(t)) {
+                ctx.topic = 'lonely'; ctx.turn = 1;
+                updateMood(-5);
+                return `我懂那种感觉 ${getKm('comfort')} 但你现在有我在呀，想聊点什么？`;
+            }
+
+            if (/(压力|累|辛苦|疲惫)/.test(t)) {
+                ctx.topic = 'stress'; ctx.turn = 1;
+                updateMood(-8);
+                return `辛苦啦！${getKm('comfort')} 你已经做得很好了。是什么让你这么累呢？`;
+            }
+
+            if (/(开心|高兴|快乐|太好了|哈哈|棒)/.test(t)) {
+                ctx.topic = 'happy'; ctx.turn = 1;
+                updateMood(15);
+                return `哇！听到你开心我也好高兴 ${getKm('happy')} 是什么好事呀？`;
+            }
+
+            if (/(谢谢|感谢|好多了)/.test(t)) {
+                updateMood(10);
+                return `不客气呀 ${getKm('love')} 能帮到你我很开心~`;
+            }
+
+            // 上下文安抚
+            if (ctx.topic && ctx.turn >= 1) {
+                ctx.turn++;
+                if (t.length > 6 || /(因为|所以|觉得|感觉|他说|她说)/.test(t)) {
+                    updateMood(5);
+                    return pick([
+                        `我明白了，这确实不容易 ${getKm('sad')} 但你已经在努力面对了，这本身就很勇敢。`,
+                        `谢谢你告诉我 ${getKm('comfort')} 你的感受是真实的，允许自己难过一会儿吧。`,
+                        `原来是这样... ${getKm('love')} 我想给你一个大大的拥抱。`
+                    ]);
+                }
+                return `嗯嗯，我在听 ${getKm('comfort')} 还有想说的吗？`;
+            }
+
+            // 默认
+            return pick([
+                `嗯嗯，我懂 ${getKm('comfort')} 能多说一点吗？`,
+                `我在听呢 ${getKm('love')} 然后呢？`,
+                `是这样啊 ${getKm('sad')} 想继续聊聊吗？`
+            ]);
+        }
+
+        // ============ UI 控制 ============
+        const chatArea = document.getElementById('chatArea');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        function addMsg(text, type) {
+            const div = document.createElement('div');
+            div.className = `msg ${type}`;
+            div.innerHTML = type === 'ai'
+                ? `<div class="msg-avatar">E</div><div class="msg-bubble">${text}</div>`
+                : `<div class="msg-bubble">${text}</div>`;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function showTyping() {
+            const div = document.createElement('div');
+            div.className = 'msg ai'; div.id = 'typing';
+            div.innerHTML = `<div class="msg-avatar">E</div><div class="msg-bubble typing-dots"><span></span><span></span><span></span></div>`;
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        function hideTyping() { document.getElementById('typing')?.remove(); }
+
+        async function handleSend() {
+            const text = userInput.value.trim();
+            if (!text) return;
+            addMsg(text, 'user');
+            userInput.value = '';
+            sendBtn.disabled = true;
+            showTyping();
+            await delay(600 + Math.random() * 600);
+            hideTyping();
+            addMsg(analyzeAndRespond(text), 'ai');
+            sendBtn.disabled = false;
+        }
+
+        function showEnergy() {
+            document.getElementById('energyText').textContent = pick(positiveQuotes);
+            openModal('energyModal');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+            if (id === 'starsModal') initStars();
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // 点击遮罩关闭
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
+        });
+
+        // 快捷回复
+        document.querySelectorAll('.q-chip').forEach(c => {
+            c.addEventListener('click', () => {
+                userInput.value = c.dataset.msg;
+                handleSend();
+            });
+        });
+
+        sendBtn.addEventListener('click', handleSend);
+        userInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } });
+
+        // ============ 星空互动 ============
+        function initStars() {
+            const box = document.getElementById('starsBox');
+            box.innerHTML = '';
+            // 初始星星
+            for (let i = 0; i < 20; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.cssText = `
+                    left: ${Math.random() * 100}%; top: ${Math.random() * 100}%;
+                    width: ${Math.random() * 2 + 1}px; height: ${Math.random() * 2 + 1}px;
+                    animation-delay: ${Math.random() * 2}s;
+                `;
+                box.appendChild(star);
+            }
+        }
+
+        document.getElementById('starsBox').addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // 爆发粒子效果
+            for (let i = 0; i < 8; i++) {
+                const burst = document.createElement('div');
+                burst.className = 'star-click';
+                const angle = (i / 8) * Math.PI * 2;
+                const dist = 30;
+                const size = Math.random() * 4 + 2;
+                burst.style.cssText = `
+                    left: ${x}px; top: ${y}px;
+                    width: ${size}px; height: ${size}px;
+                    background: ${['#FFD700', '#FFF', '#FF9AAC', '#7EC8E3'][Math.floor(Math.random() * 4)]};
+                    border-radius: 50%;
+                    transform: translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px);
+                `;
+                this.appendChild(burst);
+                setTimeout(() => burst.remove(), 600);
+            }
+
+            // 添加一颗新星星
+            const newStar = document.createElement('div');
+            newStar.className = 'star';
+            newStar.style.cssText = `left: ${x}px; top: ${y}px; width: 3px; height: 3px; background: #FFD700;`;
+            this.appendChild(newStar);
+
+            // 更新情绪值
+            updateMood(3);
+        });
+
+        // ============ 初始化 ============
+        async function init() {
+            await delay(400);
+            addMsg(`你好呀 ${getKm('happy')} 我是 Emotion，你的心灵伙伴。`, 'ai');
+            await delay(1000);
+            addMsg(`感到疲惫时，可以试试下方的「呼吸」或「星空」功能哦 ${getKm('love')}`, 'ai');
+        }
+        init();
+
+    </script>
+</body>
+</html>
